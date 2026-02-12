@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Profil & Tujuan{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="sidebar">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('dashboard') }}">
+                        <i class="bi bi-speedometer2"></i> Dasbor
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="{{ url_for('calculator') }}">
+                        <i class="bi bi-person-lines-fill"></i> Profil & Tujuan
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('tracker') }}">
+                        <i class="bi bi-graph-up"></i> Pelacak Kemajuan
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('exercise') }}">
+                        <i class="bi bi-activity"></i> Catatan Olahraga
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('daily_log') }}">
+                        <i class="bi bi-journal-text"></i> Catatan Harian
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <h4 class="mb-4">Profil & Tujuan</h4>
+        <div class="card">
+            <div class="card-header">
+                <h5>Informasi Pribadi</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">Nama Lengkap</label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   value="{{ profile[2] if profile else '' }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="age" class="form-label">Usia</label>
+                            <input type="number" class="form-control" id="age" name="age" 
+                                   value="{{ profile[3] if profile else '' }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="gender" class="form-label">Jenis Kelamin</label>
+                            <select class="form-select" id="gender" name="gender" required>
+                                <option value="male" {% if profile and profile[4] == 'male' %}selected{% endif %}>Laki-laki</option>
+                                <option value="female" {% if profile and profile[4] == 'female' %}selected{% endif %}>Perempuan</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="height" class="form-label">Tinggi (cm)</label>
+                            <input type="number" step="0.1" class="form-control" id="height" name="height" 
+                                   value="{{ profile[5] if profile else '' }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="current_weight" class="form-label">Berat Badan Saat Ini (kg)</label>
+                            <input type="number" step="0.1" class="form-control" id="current_weight" name="current_weight" 
+                                   value="{{ profile[6] if profile else '' }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="goal_weight" class="form-label">Berat Badan Tujuan (kg)</label>
+                            <input type="number" step="0.1" class="form-control" id="goal_weight" name="goal_weight" 
+                                   value="{{ profile[7] if profile else '' }}" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="activity_level" class="form-label">Tingkat Aktivitas</label>
+                            <select class="form-select" id="activity_level" name="activity_level" required>
+                                <option value="sedentary" {% if profile and profile[8] == 'sedentary' %}selected{% endif %}>Sedenter (sedikit atau tidak ada olahraga)</option>
+                                <option value="light" {% if profile and profile[8] == 'light' %}selected{% endif %}>Aktif Ringan (olahraga ringan 1-3 hari/minggu)</option>
+                                <option value="moderate" {% if profile and profile[8] == 'moderate' %}selected{% endif %}>Aktif Sedang (olahraga sedang 3-5 hari/minggu)</option>
+                                <option value="active" {% if profile and profile[8] == 'active' %}selected{% endif %}>Sangat Aktif (olahraga berat 6-7 hari/minggu)</option>
+                                <option value="very_active" {% if profile and profile[8] == 'very_active' %}selected{% endif %}>Ekstrem Aktif (olahraga sangat berat & pekerjaan fisik)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="goal_type" class="form-label">Jenis Tujuan</label>
+                            <select class="form-select" id="goal_type" name="goal_type" required>
+                                <option value="deficit" {% if profile and profile[9] == 'deficit' %}selected{% endif %}>Turunkan Berat Badan</option>
+                                <option value="maintenance" {% if profile and profile[9] == 'maintenance' %}selected{% endif %}>Pertahankan Berat Badan</option>
+                                <option value="surplus" {% if profile and profile[9] == 'surplus' %}selected{% endif %}>Naikkan Berat Badan</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Hitung & Simpan</button>
+                </form>
+            </div>
+        </div>
+        {% if calculated %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5>Rekomendasi Kalori Anda</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="value">{{ bmr }}</div>
+                            <div class="label">BMR (Basal Metabolic Rate)</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="value">{{ tdee }}</div>
+                            <div class="label">TDEE (Total Daily Energy Expenditure)</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="value">{{ recommended_calories }}</div>
+                            <div class="label">Kalori Harian yang Direkomendasikan</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <p class="mb-1"><strong>BMR (Basal Metabolic Rate):</strong> Jumlah kalori yang dibutuhkan tubuh Anda saat beristirahat sepenuhnya.</p>
+                    <p class="mb-1"><strong>TDEE (Total Daily Energy Expenditure):</strong> BMR Anda ditambah kalori yang dibakar melalui aktivitas.</p>
+                    <p class="mb-1"><strong>Kalori yang Direkomendasikan:</strong> Berdasarkan tujuan Anda untuk {{ 'menurunkan' if profile.goal_type == 'deficit' else 'mempertahankan' if profile.goal_type == 'maintenance' else 'menaikkan' }} berat badan.</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

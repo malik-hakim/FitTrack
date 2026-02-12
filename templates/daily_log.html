@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Catatan Harian{% endblock %}
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Perbarui kalori yang dibakar secara otomatis ketika tanggal berubah
+    $('#log_date').change(function() {
+        const date = $(this).val();
+        if (date) {
+            $.get(`/api/exercise_calories/${date}`)
+                .done(function(data) {
+                    $('#calories_burned_display').text(data.total_calories_burned);
+                    updateNetCalories();
+                })
+                .fail(function() {
+                    $('#calories_burned_display').text('0');
+                    updateNetCalories();
+                });
+        }
+    });
+    // Perbarui kalori bersih ketika kalori yang dikonsumsi berubah
+    $('#total_calories_consumed').on('input', updateNetCalories);
+    function updateNetCalories() {
+        const consumed = parseInt($('#total_calories_consumed').val()) || 0;
+        const burned = parseInt($('#calories_burned_display').text()) || 0;
+        const net = consumed - burned;
+        const goal = {{ today_goal | tojson | safe }};
+        $('#net_calories_display').text(net);
+        // Perbarui warna status
+        const difference = net - goal;
+        let statusClass = 'text-warning';
+        let statusText = 'Pemeliharaan';
+        if (difference < -100) {
+            statusClass = 'text-success';
+            statusText = 'Defisit';
+        } else if (difference > 100) {
+            statusClass = 'text-danger';
+            statusText = 'Surplus';
+        }
+        $('#calorie_status').removeClass('text-success text-danger text-warning').addClass(statusClass).text(statusText);
+        // Perbarui bilah kemajuan
+        const progressPercent = goal > 0 ? Math.min((net / goal) * 100, 100) : 0;
+        $('.progress-bar').css('width', progressPercent + '%').text(Math.round(progressPercent) + '%');
+    }
+    // Atur tanggal hari ini sebagai default
+    $('#log_date').val('{{ today_date }}');
+    $('#log_date').trigger('change');
+});
+</script>
+{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="sidebar">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('dashboard') }}">
+                        <i class="bi bi-speedometer2"></i> Dasbor
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('calculator') }}">
+                        <i class="bi bi-person-lines-fill"></i> Profil & Tujuan
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('tracker') }}">
+                        <i class="bi bi-graph-up"></i> Pelacak Kemajuan
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('exercise') }}">
+                        <i class="bi bi-activity"></i> Catatan Olahraga
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="{{ url_for('daily_log') }}">
+                        <i class="bi bi-journal-text"></i> Catatan Harian
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <h4 class="mb-4">Catatan Kalori Harian</h4>
+        <!-- Form Tambah Catatan Harian -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="bi bi-journal-plus"></i> Tambahkan Catatan Harian</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="log_date" class="form-label">Tanggal</label>
+                            <input type="date" class="form-control" id="log_date" name="log_date" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="total_calories_consumed" class="form-label">Total Kalori Dikonsumsi</label>
+                            <input type="number" class="form-control" id="total_calories_consumed" name="total_calories_consumed" required>
+                        </div>
+                       <div class="mb-1">
+    <label for="total_calories_burned" class="form-label">Kalori Dibakar (Input Manual)</label>
+    <input type="number" class="form-control" id="total_calories_burned" name="total_calories_burned" required>
+</div>
+                    </div>
+                    <!-- Tampilan perhitungan waktu nyata -->
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <div class="value" id="net_calories_display">0</div>
+                                                <div class="label">Kalori Bersih</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <div class="value">{{ today_goal }}</div>
+                                                <div class="label">Tujuan Harian</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <div class="value" id="calorie_status">-</div>
+                                                <div class="label">Status</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="progress mt-2">
+                                                <div class="progress-bar" role="progressbar" style="width: 0%">0%</div>
+                                            </div>
+                                            <small class="text-muted">Kemajuan Tujuan</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Catatan</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                  placeholder="Tambahkan catatan tentang hari Anda, makanan, atau bagaimana perasaan Anda..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Simpan Catatan Harian
+                    </button>
+                </form>
+            </div>
+        </div>
+        <!-- Ringkasan Mingguan -->
+        {% if weekly_summary and weekly_summary[5] > 0 %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="bi bi-bar-chart"></i> Ringkasan Minggu Ini</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="value">{{ weekly_summary[0]|round(0) if weekly_summary[0] else 0 }}</div>
+                            <div class="label">Rata-rata Dikonsumsi</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="value">{{ weekly_summary[1]|round(0) if weekly_summary[1] else 0 }}</div>
+                            <div class="label">Rata-rata Dibakar</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="value">{{ weekly_summary[2]|round(0) if weekly_summary[2] else 0 }}</div>
+                            <div class="label">Rata-rata Bersih</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="value text-success">{{ weekly_summary[3] if weekly_summary[3] else 0 }}/{{ weekly_summary[5] }}</div>
+                            <div class="label">Hari Defisit</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        <!-- Catatan Terkini -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-clock-history"></i> Catatan Terkini (7 Hari Terakhir)</h5>
+            </div>
+            <div class="card-body">
+                {% if daily_logs %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Dikonsumsi</th>
+                                <th>Dibakar</th>
+                                <th>Bersih</th>
+                                <th>Tujuan</th>
+                                <th>Status</th>
+                                <th>Catatan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in daily_logs %}
+                            <tr>
+                                <td>{{ log[0].strftime('%b %d') }}</td>
+                                <td>{{ log[1] }} kcal</td>
+                                <td>{{ log[2] }} kcal</td>
+                                <td class="fw-bold">{{ log[3] }} kcal</td>
+                                <td>{{ log[4] }} kcal</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if log[5] == 'deficit' %}bg-success
+                                        {% elif log[5] == 'surplus' %}bg-danger
+                                        {% else %}bg-warning{% endif %}">
+                                        {{ log[5]|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if log[6] %}
+                                        <span data-bs-toggle="tooltip" title="{{ log[6] }}">
+                                            {{ log[6]|truncate(20) }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-journal-x" style="font-size: 3rem; color: #ddd;"></i>
+                    <p class="text-muted mt-3">Belum ada catatan harian</p>
+                    <p class="text-muted">Mulai catat asupan kalori harian Anda untuk melacak kemajuan.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <!-- Kartu Tips -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="bi bi-lightbulb"></i> Tips untuk Pencatatan yang Akurat</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><i class="bi bi-check-circle text-success"></i> Catat makanan Anda segera setelah makan</li>
+                            <li><i class="bi bi-check-circle text-success"></i> Gunakan timbangan makanan untuk porsi yang akurat</li>
+                            <li><i class="bi bi-check-circle text-success"></i> Sertakan minuman dan camilan</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><i class="bi bi-check-circle text-success"></i> Konsisten dengan waktu pencatatan</li>
+                            <li><i class="bi bi-check-circle text-success"></i> Baca label nutrisi dengan teliti</li>
+                            <li><i class="bi bi-check-circle text-success"></i> Hitung minyak masak dan bumbu</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+// Inisialisasi tooltip
+var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl)
+})
+</script>
+{% endblock %}

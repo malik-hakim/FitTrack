@@ -1,0 +1,549 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .metric-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease;
+    }
+    
+    .metric-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .metric-card.success {
+        background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
+    }
+    
+    .metric-card.warning {
+        background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
+    }
+    
+    .metric-card.info {
+        background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
+    }
+    
+    .metric-number {
+        color: #000000;
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+    
+    .metric-label {
+        color: #000000;
+        font-size: 0.9rem;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+     .metric-small {
+        color: #000000;
+        font-size: 0.7rem;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    .progress-ring {
+        width: 120px;
+        height: 120px;
+        margin: 0 auto;
+    }
+    
+    .progress-ring-circle {
+        stroke: rgba(255,255,255,0.3);
+        stroke-width: 8;
+        fill: transparent;
+        r: 48;
+        cx: 60;
+        cy: 60;
+    }
+    
+    .progress-ring-fill {
+        stroke: white;
+        stroke-width: 8;
+        fill: transparent;
+        r: 48;
+        cx: 60;
+        cy: 60;
+        stroke-dasharray: 301.59;
+        stroke-dashoffset: 301.59;
+        transform: rotate(-90deg);
+        transform-origin: 60px 60px;
+        transition: stroke-dashoffset 1s ease-in-out;
+    }
+    
+    .quick-stats {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    
+    .goal-progress {
+        background: linear-gradient(135deg, #c2bcbc 0%, #847e7e 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 81px;
+    }
+    
+    .recent-activity {
+        background: white;
+        border-radius: 15px;
+        padding: 85px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    
+    .activity-item {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        transition: background 0.3s ease;
+    }
+    
+    .activity-item:hover {
+        background: #e9ecef;
+    }
+    
+    .activity-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+        font-size: 1.2rem;
+    }
+    
+    .activity-icon.weight {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+    }
+    
+    .activity-icon.exercise {
+        background: linear-gradient(135deg, #11998e, #38ef7d);
+        color: white;
+    }
+    
+    .activity-icon.calories {
+        background: linear-gradient(135deg, #fcb045, #fd1d1d);
+        color: white;
+    }
+    
+    .welcome-banner {
+        background: linear-gradient(135deg, #828282 0%, #727272 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+    
+    .chart-container {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        height: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+    <h2><i class="bi bi-person-heart"></i> Welcome back, {{ session['username']|title }}!</h2>
+    <p class="mb-0">Let's check your fitness progress today</p>
+</div>
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-lightning-charge"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('daily_log') }}" class="btn btn-outline-primary w-100 mb-2">
+                            <i class="bi bi-journal-plus"></i> Add Daily Log
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('exercise') }}" class="btn btn-outline-success w-100 mb-2">
+                            <i class="bi bi-activity"></i> Log Exercise
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('tracker') }}" class="btn btn-outline-info w-100 mb-2">
+                            <i class="bi bi-graph-up"></i> Track Progress
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('calculator') }}" class="btn btn-outline-warning w-100 mb-2">
+                            <i class="bi bi-person-gear"></i> Update Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <!-- Today's Summary Cards -->
+    <div class="col-md-3">
+        <div class="metric-card {% if today_log and today_log|length > 0 and today_log[4] == 'deficit' %}success{% elif today_log and today_log|length > 0 and today_log[4] == 'surplus' %}warning{% else %}info{% endif %}">
+            <div class="text-center">
+                <div class="metric-number">
+                    {% if today_log and today_log|length > 0 %}
+                        {{ today_log[2] }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </div>
+                <div class="metric-label">Net Calories Today</div>
+                <div class="metric-small"> {% if today_log and today_log|length > 0 %}
+                        {{ today_log[4]|title }} Status
+                    {% else %}
+                        No data logged
+                    {% endif %} </div>
+                    
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="metric-card success">
+            <div class="text-center">
+                <div class="metric-number">
+                    {% if week_summary and week_summary|length > 0 and week_summary[1] %}
+                        {{ week_summary[1] }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </div>
+                <div class="metric-label">Deficit Days</div>
+            <div class="metric-small">This Week</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="metric-card info">
+            <div class="text-center">
+                <div class="metric-number">
+                    {% if recent_progress and recent_progress|length > 0 %}
+                        {{ "%.1f"|format(recent_progress[0][1]) }}kg
+                    {% elif profile and profile|length > 0 %}
+                        {{ "%.1f"|format(profile[6]) }}kg
+                    {% else %}
+                        --
+                    {% endif %}
+                </div>
+                <div class="metric-label">Current Weight</div>
+                <div class="metric-small">Latest Record</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="metric-card warning">
+            <div class="text-center">
+                <div class="metric-number">
+                    {% if week_summary and week_summary|length > 0 and week_summary[0] %}
+                        {{ week_summary[0]|round(0) }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </div>
+                <div class="metric-label">Avg Net Calories</div>
+                 <div class="metric-small">
+                    This Week
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Goal Progress -->
+    <div class="col-md-6">
+        <div class="goal-progress">
+            <h5><i class="bi bi-target"></i> Weight Loss Progress</h5>
+            {% if profile and profile|length > 0 %}
+                {% set current_weight = recent_progress[0][1] if recent_progress and recent_progress|length > 0 else profile[6] %}
+                {% set start_weight = profile[6] %}
+                {% set goal_weight = profile[7] %}
+                {% set total_loss_needed = start_weight - goal_weight %}
+                {% set current_loss = start_weight - current_weight %}
+                {% set progress_percent = (current_loss / total_loss_needed * 100) if total_loss_needed > 0 else 0 %}
+                {% set progress_percent = progress_percent if progress_percent >= 0 else 0 %}
+                
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <div class="text-center">
+                            <svg class="progress-ring">
+                                <circle class="progress-ring-circle"></circle>
+                                <circle class="progress-ring-fill" style="stroke-dashoffset: {{ 301.59 - (progress_percent * 3.0159) }};"></circle>
+                            </svg>
+                            <div class="mt-2">
+                                <strong>{{ progress_percent|round(1) }}%</strong>
+                                <br><small>Goal Progress</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>Start Weight:</span>
+                                <strong>{{ "%.1f"|format(start_weight) }}kg</strong>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>Current Weight:</span>
+                                <strong>{{ "%.1f"|format(current_weight) }}kg</strong>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>Goal Weight:</span>
+                                <strong>{{ "%.1f"|format(goal_weight) }}kg</strong>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="d-flex justify-content-between">
+                                <span>Remaining:</span>
+                                <strong>{{ "%.1f"|format(current_weight - goal_weight) }}kg</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-person-plus" style="font-size: 3rem; opacity: 0.5;"></i>
+                    <p class="mt-3 mb-0">Complete your profile to see progress</p>
+                    <a href="{{ url_for('calculator') }}" class="btn btn-light btn-sm mt-2">Set Up Profile</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="col-md-6">
+        <div class="quick-stats">
+            <h5><i class="bi bi-graph-up-arrow"></i> Quick Stats</h5>
+            
+            {% if profile and profile|length > 0 %}
+                <div class="row">
+                    <div class="col-6">
+                        <div class="stat-card text-center">
+                            <div class="value text-primary">{{ profile[3] }}</div>
+                            <div class="label">Age</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card text-center">
+                            <div class="value text-info">{{ "%.0f"|format(profile[5]) }}cm</div>
+                            <div class="label">Height</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-6">
+                        <div class="stat-card text-center">
+                            <div class="value text-success">{{ profile[8]|title }}</div>
+                            <div class="label">Activity Level</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card text-center">
+                            <div class="value text-warning">{{ profile[9]|title }}</div>
+                            <div class="label">Goal Type</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h6>Weekly Summary</h6>
+                    <div class="row">
+                        <div class="col-4 text-center">
+                            <small class="text-muted">Logged Days</small>
+                            <div class="fw-bold">
+                                {% if week_summary and week_summary|length > 0 %}
+                                    {{ week_summary[2] }}/7
+                                {% else %}
+                                    0/7
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-4 text-center">
+                            <small class="text-muted">Deficit Days</small>
+                            <div class="fw-bold text-success">
+                                {% if week_summary and week_summary|length > 0 %}
+                                    {{ week_summary[1] }}
+                                {% else %}
+                                    0
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-4 text-center">
+                            <small class="text-muted">Avg Calories</small>
+                            <div class="fw-bold">
+                                {% if week_summary and week_summary|length > 0 and week_summary[0] %}
+                                    {{ week_summary[0]|round(0) }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-clipboard-data" style="font-size: 3rem; color: #ddd;"></i>
+                    <p class="text-muted mt-3">No profile data available</p>
+                    <a href="{{ url_for('calculator') }}" class="btn btn-primary btn-sm">Complete Profile</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row mt-4">
+    <div class="col-md-8">
+        <div class="recent-activity">
+            <h5><i class="bi bi-clock-history"></i> Recent Progress</h5>
+            
+            {% if recent_progress and recent_progress|length > 0 %}
+                {% for progress in recent_progress %}
+                <div class="activity-item">
+                    <div class="activity-icon weight">
+                        <i class="bi bi-speedometer"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">Week {{ progress[0] }} Progress</div>
+                        <div class="text-muted small">
+                            Weight: {{ "%.1f"|format(progress[1]) }}kg | Waist: {{ "%.1f"|format(progress[2]) }}cm | Chest: {{ "%.1f"|format(progress[3]) }}cm
+                        </div>
+                        <div class="small">
+                            {% if progress[4] %}<span class="badge bg-success me-1">Nutrition ✓</span>{% endif %}
+                            {% if progress[5] %}<span class="badge bg-primary">Exercise ✓</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="text-muted small">
+                        {{ progress[6].strftime('%b %d') }}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-graph-up" style="font-size: 3rem; color: #ddd;"></i>
+                    <p class="text-muted mt-3">No progress data yet</p>
+                    <a href="{{ url_for('tracker') }}" class="btn btn-outline-primary btn-sm">Add Progress</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Today's Log -->
+    <div class="col-md-4">
+        <div class="quick-stats">
+            <h5><i class="bi bi-journal-text"></i> Today's Log</h5>
+            
+            {% if today_log and today_log|length > 0 %}
+                <div class="activity-item">
+                    <div class="activity-icon calories">
+                        <i class="bi bi-fire"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">{{ today_log[0] }} kcal</div>
+                        <div class="text-muted small">Consumed</div>
+                    </div>
+                </div>
+                
+                <div class="activity-item">
+                    <div class="activity-icon exercise">
+                        <i class="bi bi-activity"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">{{ today_log[1] }} kcal</div>
+                        <div class="text-muted small">Burned</div>
+                    </div>
+                </div>
+                
+                <div class="activity-item">
+                    <div class="activity-icon {% if today_log[4] == 'deficit' %}weight{% elif today_log[4] == 'surplus' %}calories{% else %}exercise{% endif %}">
+                        <i class="bi bi-calculator"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">{{ today_log[2] }} kcal</div>
+                        <div class="text-muted small">Net ({{ today_log[4]|title }})</div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <small class="text-muted">Goal: {{ today_log[3] }} kcal</small>
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-journal-plus" style="font-size: 3rem; color: #ddd;"></i>
+                    <p class="text-muted mt-3">No log for today</p>
+                    <a href="{{ url_for('daily_log') }}" class="btn btn-outline-primary btn-sm">Add Daily Log</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Animate progress ring on load
+document.addEventListener('DOMContentLoaded', function() {
+    // Add smooth animations to metric cards
+    const cards = document.querySelectorAll('.metric-card');
+    cards.forEach((card, index) => {
+        card.style.animationDelay = `${index * 0.1}s`;
+        card.style.animation = 'slideInUp 0.6s ease forwards';
+    });
+    
+    // Auto-refresh dashboard every 5 minutes
+    setInterval(function() {
+        // You can add auto-refresh logic here if needed
+        console.log('Dashboard auto-refresh check');
+    }, 300000); // 5 minutes
+});
+
+// Add CSS animation keyframes
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}
